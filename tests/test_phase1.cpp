@@ -244,6 +244,15 @@ TEST_F(Phase1Fixture, ContentMatchesAreWeighedByContext) {
     weak = 0;
     EXPECT_EQ(HeuristicsEngine::weighContentMatch(L"C:\\Temp\\app.exe", "yara", "high", 70, weak), 70);
     EXPECT_EQ(HeuristicsEngine::weighContentMatch(L"C:\\Temp\\app.js", "hash_signature", "high", 80, weak), 80);
+
+    // Archivos temporales en AppData\Local\Temp: no son amenazas (salvo ejecutables/scripts o firma exacta)
+    weak = 0;
+    const wchar_t* tmpDir = L"C:\\Users\\u\\AppData\\Local\\Temp\\";
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"cache123.tmp", "yara", "high", 70, weak), -1);
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"setup.log", "heuristic", "medium", 40, weak), -1);
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"dropper.exe", "yara", "high", 70, weak), 70);
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"cache123.tmp", "hash_signature", "high", 80, weak), 80);
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"cache123.tmp", "yara", "critical", 85, weak), 85);
 }
 
 TEST_F(Phase1Fixture, LocationAloneNeverReachesThreatThreshold) {

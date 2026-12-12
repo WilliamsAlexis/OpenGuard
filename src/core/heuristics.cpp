@@ -287,10 +287,21 @@ std::optional<ThreatInfo> HeuristicsEngine::suspiciousLocation(const std::filesy
 int HeuristicsEngine::weighContentMatch(const std::filesystem::path& file, const std::string& method,
                                         const std::string& severity, int score, int& weakSeen) {
     if (severity == "critical") return score;
-    if (method != "yara" && method != "heuristic_script") return score;
+    if (method == "hash_signature") return score; // coincidencia exacta de hash: siempre es una deteccion real
 
     std::wstring w = file.wstring();
     for (auto& c : w) c = (c == L'/') ? L'\\' : static_cast<wchar_t>(std::towlower(c));
+
+    // Archivos temporales (.tmp, .log, .dat, cache...) en las carpetas Temp: no son amenazas por estar ahi.
+    // Solo se conservan los hallazgos sobre ejecutables y scripts, que es lo que un malware dejaria en Temp.
+    if (w.find(L"\\appdata\\local\\temp\\") != std::wstring::npos || w.find(L"\\windows\\temp\\") != std::wstring::npos) {
+        static const std::unordered_set<std::string> kRunnableExt = {
+            ".exe", ".dll", ".scr", ".com", ".pif", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse",
+            ".wsf", ".hta", ".jar", ".msi", ".lnk", ".sys", ".ocx"};
+        if (kRunnableExt.find(paths::extensionLower(file)) == kRunnableExt.end()) return -1;
+    }
+
+    if (method != "yara" && method != "heuristic_script") return score;
     static const wchar_t* kLibDirs[] = {L"\\node_modules\\", L"\\site-packages\\", L"\\.git\\", L"\\.nuget\\",
                                         L"\\.cargo\\", L"\\vcpkg\\", L"\\.vscode\\extensions\\", L"\\bower_components\\"};
     for (const wchar_t* d : kLibDirs) {
