@@ -6,11 +6,11 @@
 ;     powershell -File scripts\build_installer.ps1
 ;
 ; Uso manual (si ya compilo y copio los .exe a dist\stage):
-;     ISCC.exe /DStageDir=dist\stage /DMyAppVersion=0.4.9 installer.iss
+;     ISCC.exe /DStageDir=dist\stage /DMyAppVersion=0.4.10 installer.iss
 ; ==============================================================================
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.4.9"
+  #define MyAppVersion "0.4.10"
 #endif
 #ifndef StageDir
   #define StageDir "dist\stage"
@@ -126,7 +126,8 @@ Filename: "{app}\{#MyServiceExeName}"; Parameters: "--install"; Flags: runhidden
 ; 2b) Inicio en segundo plano al iniciar sesion (tarea programada con privilegios elevados: sin pedir permiso cada vez)
 Filename: "{app}\openguard_gui.exe"; Parameters: "--enable-autostart"; Flags: runhidden waituntilterminated; Tasks: autostart
 ; 3) Opcional: lanzar un analisis rapido al terminar
-Filename: "{cmd}"; Parameters: "/k """"{app}\{#MyAppExeName}"" quick"""; WorkingDir: "{app}";  Description: "{cm:RunQuickScan}"; Flags: postinstall nowait skipifsilent unchecked
+; Se hace dentro de la aplicacion (ventana con barra de avance), no en una consola
+Filename: "{app}\{#MyGuiExeName}"; Parameters: "--quick-scan"; WorkingDir: "{app}";  Description: "{cm:RunQuickScan}"; Flags: postinstall nowait skipifsilent unchecked
 
 [UninstallRun]
 ; Primero se quita la tarea de inicio y se cierra la app en segundo plano (bandeja): si no, seguia ejecutandose tras desinstalar

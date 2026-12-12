@@ -56,7 +56,7 @@ using std::max;
 #include <uxtheme.h>
 
 #ifndef OPENGUARD_VERSION
-#define OPENGUARD_VERSION "0.4.9"
+#define OPENGUARD_VERSION "0.4.10"
 #endif
 
 #pragma comment(lib, "comctl32.lib")
@@ -119,7 +119,8 @@ constexpr UINT WM_APP_UPDATE_DONE = WM_APP + 4;
 constexpr UINT WM_APP_USB = WM_APP + 7;     // se conectó una unidad (wParam = letra)
 constexpr UINT WM_APP_SHOW = WM_APP + 8;
 constexpr UINT WM_APP_FEEDS_DONE = WM_APP + 9;    // otra instancia pide mostrar la ventana
-constexpr UINT WM_APP_CLEAN_DONE = WM_APP + 10;   // termino el analisis o la limpieza de temporales
+constexpr UINT WM_APP_QUICKSCAN = WM_APP + 11;    // iniciar un analisis rapido y mostrar su avance en la ventana
+constexpr UINT WM_APP_CLEAN_DONE = WM_APP + 10;  // termino el analisis o la limpieza de temporales
 constexpr int TOG_CLEAN_BASE = 700;                  // TOG_CLEAN_BASE + indice de categoria
 enum : int { ID_TRAY_OPEN = 400, ID_TRAY_QUICK, ID_TRAY_TOGGLE, ID_TRAY_EXIT };
 enum : int { ID_DRV_ISOLATE = 5001, ID_DRV_REPAIR, ID_DRV_DETAILS, ID_DRV_CLOSE, ID_DRV_SCAN, ID_DRV_LATER };
@@ -3100,6 +3101,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP_SHOW: // otra instancia (o el inicio automático) pide mostrar la ventana
             showMainWindow();
             return 0;
+        case WM_APP_QUICKSCAN: // "--quick-scan" (opcion del instalador): analisis rapido dentro de la aplicacion
+            showMainWindow();
+            startScan(quickTargets(), openguard::ScanType::Quick);
+            return 0;
         case WM_APP_USB:
             onVolumeArrived(static_cast<wchar_t>(wp));
             return 0;
@@ -3172,10 +3177,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     // al conectar una unidad). Si ya hay otra, se le pide que muestre su ventana y esta termina.
     g.instanceMutex = CreateMutexW(nullptr, FALSE, L"Global\\OpenGuardGuiRunning");
     if (g.instanceMutex && GetLastError() == ERROR_ALREADY_EXISTS) {
-        if (HWND other = FindWindowW(L"OpenGuardMainWindow", nullptr)) PostMessageW(other, WM_APP_SHOW, 0, 0);
+        if (HWND other = FindWindowW(L"OpenGuardMainWindow", nullptr)) {
+            PostMessageW(other, wcsstr(GetCommandLineW(), L"--quick-scan") ? WM_APP_QUICKSCAN : WM_APP_SHOW, 0, 0);
+        }
         return 0;
     }
-    const bool startHidden = (wcsstr(GetCommandLineW(), L"--tray") != nullptr); // inicio automático: solo el icono
+    const bool quickScanAtStart = (wcsstr(GetCommandLineW(), L"--quick-scan") != nullptr);
+    const bool startHidden = !quickScanAtStart && (wcsstr(GetCommandLineW(), L"--tray") != nullptr); // inicio automático: solo el icono
 
     // Las tareas creadas por versiones anteriores solo arrancaban con el portatil enchufado (o no existian si se uso el
     // .zip portatil). La primera vez que se abre esta version se crea/repara la tarea de inicio, salvo que el usuario
@@ -3215,6 +3223,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     if (!hwnd) return 1;
     ShowWindow(hwnd, startHidden ? SW_HIDE : nCmdShow);
     UpdateWindow(hwnd);
+    if (quickScanAtStart) PostMessageW(hwnd, WM_APP_QUICKSCAN, 0, 0);
 
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
