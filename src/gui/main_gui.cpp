@@ -56,7 +56,7 @@ using std::max;
 #include <uxtheme.h>
 
 #ifndef OPENGUARD_VERSION
-#define OPENGUARD_VERSION "0.4.8"
+#define OPENGUARD_VERSION "0.4.9"
 #endif
 
 #pragma comment(lib, "comctl32.lib")
@@ -1050,6 +1050,23 @@ void loadPendingThreats() {
         if (g.prot.isExcluded(p)) continue;
         int weak = 0; // detecciones antiguas dentro de librerias (node_modules...) ya no se consideran amenazas
         if (openguard::HeuristicsEngine::weighContentMatch(p, "yara", "high", 70, weak) < 0) continue;
+
+        // Detecciones antiguas que ya no cumplirian el criterio actual: solo ubicacion, o solo heuristicas
+        // sobre un archivo con firma digital valida (instaladores de Microsoft, etc.). Las firmas por hash y YARA se conservan.
+        if (e.threat == "Heuristic.SuspiciousLocation") continue;
+        bool heuristicOnly = !e.threat.empty();
+        for (size_t pos = 0; pos < e.threat.size();) {
+            size_t next = e.threat.find(", ", pos);
+            const std::string name = e.threat.substr(pos, next == std::string::npos ? std::string::npos : next - pos);
+            if (name.rfind("Heuristic.", 0) != 0 && name.rfind("Packer.", 0) != 0) { heuristicOnly = false; break; }
+            if (next == std::string::npos) break;
+            pos = next + 2;
+        }
+        if (heuristicOnly) {
+            bool valid = false;
+            std::wstring signer;
+            if (openguard::PEAnalyzer::verifyAuthenticodeSignature(p, valid, signer) && valid) continue;
+        }
         g.pending.push_back(e);
     }
 }
