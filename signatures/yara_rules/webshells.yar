@@ -17,7 +17,8 @@ rule Generic_PHP_Webshell {
         $req1 = "$_POST" nocase
         $req2 = "$_GET" nocase
         $req3 = "$_REQUEST" nocase
+        $direct = /(eval|assert|system|passthru|shell_exec|exec)\s*\(\s*(@?(base64_decode|gzinflate|str_rot13|stripslashes)\s*\(\s*)*@?\$_(POST|GET|REQUEST|COOKIE)/ nocase
     condition:
-        $php and ($b64 or $eval or $exec1 or $exec2 or $exec3) and ($req1 or $req2 or $req3)
+        $php and ($direct or (filesize < 4KB and ($b64 or $eval or $exec1 or $exec2 or $exec3) and ($req1 or $req2 or $req3)))
 }
 

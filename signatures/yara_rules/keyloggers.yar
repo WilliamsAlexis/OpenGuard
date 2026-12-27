@@ -15,6 +15,6 @@ rule Generic_Keylogger_APIs {
         $log1 = "keylog" nocase
         $log2 = "keystroke" nocase
     condition:
-        (2 of ($k1, $k2, $k3, $k4)) or (1 of ($k1, $k2, $k3, $k4) and 1 of ($log1, $log2))
+        1 of ($k1, $k2, $k3, $k4) and 1 of ($log1, $log2)
 }
 

@@ -206,27 +206,7 @@ TEST_F(Phase1Fixture, ScannerFlagsMacroDocuments) {
     EXPECT_TRUE(res.isThreat());
 }
 
-// ----------------------------------------------------------------------------- ubicación sospechosa
-
-TEST(SuspiciousLocationTest, ScoresByFolderAndIgnoresSafeOnes) {
-    using openguard::HeuristicsEngine;
-    auto t1 = HeuristicsEngine::suspiciousLocation(L"C:\\Users\\Ana\\AppData\\Local\\Temp\\setup.exe");
-    ASSERT_TRUE(t1.has_value());
-    EXPECT_EQ(t1->score, 15);
-    EXPECT_EQ(t1->method, "heuristic_path");
-
-    auto t2 = HeuristicsEngine::suspiciousLocation(L"C:\\Users\\Ana\\AppData\\Roaming\\x\\run.ps1");
-    ASSERT_TRUE(t2.has_value());
-    EXPECT_EQ(t2->score, 10);
-
-    auto t3 = HeuristicsEngine::suspiciousLocation(L"C:/Users/Ana/Downloads/app.exe"); // barras normales
-    ASSERT_TRUE(t3.has_value());
-    EXPECT_EQ(t3->score, 5);
-
-    EXPECT_FALSE(HeuristicsEngine::suspiciousLocation(L"C:\\Program Files\\App\\app.exe").has_value());
-    EXPECT_FALSE(HeuristicsEngine::suspiciousLocation(L"C:\\Users\\Ana\\AppData\\Local\\Temp\\notas.txt").has_value());
-    EXPECT_FALSE(HeuristicsEngine::suspiciousLocation(L"C:\\Users\\Ana\\Documents\\app.exe").has_value());
-}
+// ----------------------------------------------------------------------------- ponderacion por contexto
 
 TEST_F(Phase1Fixture, ContentMatchesAreWeighedByContext) {
     using openguard::HeuristicsEngine;
@@ -252,7 +232,8 @@ TEST_F(Phase1Fixture, ContentMatchesAreWeighedByContext) {
     EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"setup.log", "heuristic", "medium", 40, weak), -1);
     EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"dropper.exe", "yara", "high", 70, weak), 70);
     EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"cache123.tmp", "hash_signature", "high", 80, weak), 80);
-    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"cache123.tmp", "yara", "critical", 85, weak), 85);
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"cache123.tmp", "yara", "critical", 85, weak), -1);
+    EXPECT_EQ(HeuristicsEngine::weighContentMatch(std::wstring(tmpDir) + L"dropper.exe", "yara", "critical", 85, weak), 85);
 }
 
 TEST_F(Phase1Fixture, LocationAloneNeverReachesThreatThreshold) {

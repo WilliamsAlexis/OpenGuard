@@ -163,7 +163,7 @@ TEST(YaraLiteTest, ScannerReportsYaraDetections) {
              "        $a = \"OPENGUARD_YARA_MARKER_123\"\n    condition:\n        $a\n}\n";
     }
     {
-        std::ofstream f(dir / "muestra.bin", std::ios::binary);
+        std::ofstream f(dir / "muestra.exe", std::ios::binary);
         f << "xx OPENGUARD_YARA_MARKER_123 yy";
     }
 
@@ -173,10 +173,26 @@ TEST(YaraLiteTest, ScannerReportsYaraDetections) {
     openguard::FileScanner scanner(db, cfg);
     EXPECT_EQ(scanner.yaraRuleCount(), 1u);
 
-    auto res = scanner.scanFile(dir / "muestra.bin");
+    auto res = scanner.scanFile(dir / "muestra.exe");
     EXPECT_TRUE(res.isThreat());
     ASSERT_FALSE(res.threats.empty());
     bool found = false;
     for (const auto& t : res.threats) if (t.name == "YARA.Test_Marker" && t.method == "yara") found = true;
     EXPECT_TRUE(found);
+}
+
+TEST(YaraLiteTest, ShippedRulesIgnoreCommonLegitimateContent) {
+    openguard::YaraLite y;
+    y.loadDirectory(fs::path(OPENGUARD_SOURCE_DIR) / "signatures" / "yara_rules");
+
+    // Imports normales de una libreria de interfaz (cifrado, busqueda y borrado de archivos, teclado)
+    const std::string dll = "CryptEncrypt FindFirstFileW FindNextFileW DeleteFileW GetAsyncKeyState GetKeyboardState";
+    EXPECT_TRUE(scanText(y, dll).empty());
+
+    // Codigo de pruebas que menciona PHP, eval y $_POST sin ser una webshell
+    const std::string js = "const a = '<?php'; eval(code); const b = '$_POST';" + std::string(8192, ' ');
+    EXPECT_FALSE(hasRule(scanText(y, js), "Generic_PHP_Webshell"));
+
+    EXPECT_TRUE(hasRule(scanText(y, "<?php eval(base64_decode($_POST['x'])); ?>"), "Generic_PHP_Webshell"));
+    EXPECT_TRUE(hasRule(scanText(y, "<?php $c=$_GET['c']; system($c); ?>"), "Generic_PHP_Webshell"));
 }

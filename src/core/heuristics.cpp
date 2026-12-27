@@ -186,7 +186,7 @@ void ScriptAnalyzer::analyzeVbsJs(const std::string& content, ScriptReport& repo
         content.find("unescape(") != std::string::npos ||
         content.find("string.fromcharcode") != std::string::npos) {
         report.isObfuscated = true;
-        report.addFinding("Ofuscacion de script mediante funciones dinamicas (eval/unescape/fromCharCode)", 35);
+        report.addFinding("Ofuscacion de script mediante funciones dinamicas (eval/unescape/fromCharCode)", 25);
     }
 }
 
@@ -255,38 +255,8 @@ void HeuristicsEngine::addOfficeThreat(const MacroReport& rep, ScanResult& resul
     result.addThreat("Heuristic.Office.Macro", "heuristic_office", severityFromScore(rep.score), rep.score, joinReasons(rep.findings));
 }
 
-std::optional<ThreatInfo> HeuristicsEngine::suspiciousLocation(const std::filesystem::path& file) {
-    static const std::unordered_set<std::string> kRiskyExt = {
-        ".exe", ".dll", ".scr", ".com", ".pif", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".hta", ".jar"};
-    if (kRiskyExt.find(paths::extensionLower(file)) == kRiskyExt.end()) return std::nullopt;
-
-    std::wstring w = file.wstring();
-    for (auto& c : w) {
-        c = (c == L'/') ? L'\\' : static_cast<wchar_t>(std::towlower(c));
-    }
-    auto has = [&w](const wchar_t* part) { return w.find(part) != std::wstring::npos; };
-
-    int score = 0;
-    const char* where = "";
-    if (has(L"\\appdata\\local\\temp\\") || has(L"\\windows\\temp\\")) { score = 15; where = "una carpeta temporal"; }
-    else if (has(L"\\$recycle.bin\\")) { score = 15; where = "la Papelera de reciclaje"; }
-    else if (has(L"\\appdata\\roaming\\")) { score = 10; where = "AppData\\Roaming"; }
-    else if (has(L"\\users\\public\\")) { score = 10; where = "la carpeta publica de usuarios"; }
-    else if (has(L"\\downloads\\")) { score = 5; where = "Descargas"; }
-    if (score == 0) return std::nullopt;
-
-    ThreatInfo t;
-    t.name = "Heuristic.SuspiciousLocation";
-    t.method = "heuristic_path";
-    t.severity = "low";
-    t.score = score;
-    t.details = std::string("Ejecutable o script ubicado en ") + where;
-    return t;
-}
-
 int HeuristicsEngine::weighContentMatch(const std::filesystem::path& file, const std::string& method,
                                         const std::string& severity, int score, int& weakSeen) {
-    if (severity == "critical") return score;
     if (method == "hash_signature") return score; // coincidencia exacta de hash: siempre es una deteccion real
 
     std::wstring w = file.wstring();
@@ -301,6 +271,7 @@ int HeuristicsEngine::weighContentMatch(const std::filesystem::path& file, const
         if (kRunnableExt.find(paths::extensionLower(file)) == kRunnableExt.end()) return -1;
     }
 
+    if (severity == "critical") return score;
     if (method != "yara" && method != "heuristic_script") return score;
     static const wchar_t* kLibDirs[] = {L"\\node_modules\\", L"\\site-packages\\", L"\\.git\\", L"\\.nuget\\",
                                         L"\\.cargo\\", L"\\vcpkg\\", L"\\.vscode\\extensions\\", L"\\bower_components\\"};

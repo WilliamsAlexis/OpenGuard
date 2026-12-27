@@ -8,7 +8,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # Nombre del proyecto y metadatos de versión
 project(OpenGuard
-    VERSION 1.0.0
+    VERSION 1.0.1
     DESCRIPTION "Antivirus gratuito y de código abierto para Windows en C++20"
     LANGUAGES C CXX
 )

@@ -27,7 +27,7 @@
 #include <vector>
 
 #ifndef OPENGUARD_VERSION
-#define OPENGUARD_VERSION "1.0.0"
+#define OPENGUARD_VERSION "1.0.1"
 #endif
 
 namespace {

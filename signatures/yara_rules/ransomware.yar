@@ -30,9 +30,8 @@ rule Ransomware_API_Combination {
         $enc2 = "CryptGenKey" ascii
         $enum1 = "FindFirstFileW" ascii
         $enum2 = "FindNextFileW" ascii
-        $del = "DeleteFileW" ascii
         $vss = "vssadmin" nocase
     condition:
-        ($enc1 or $enc2) and ($enum1 or $enum2) and ($del or $vss)
+        ($enc1 or $enc2) and ($enum1 or $enum2) and $vss
 }
 

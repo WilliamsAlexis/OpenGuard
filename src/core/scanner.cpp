@@ -131,11 +131,6 @@ ScanResult FileScanner::scanFile(const std::filesystem::path& filePath) {
         }
     }
 
-    // 4c. Ubicación sospechosa (indicio débil que suma a otros)
-    if (auto loc = HeuristicsEngine::suspiciousLocation(filePath)) {
-        result.addThreat(loc->name, loc->method, loc->severity, loc->score, loc->details);
-    }
-
     // 4d. Macros de Office (primeros 8 MB del documento)
     {
         const std::string officeExt = paths::extensionLower(filePath);

@@ -56,7 +56,7 @@ using std::max;
 #include <uxtheme.h>
 
 #ifndef OPENGUARD_VERSION
-#define OPENGUARD_VERSION "1.0.0"
+#define OPENGUARD_VERSION "1.0.1"
 #endif
 
 #pragma comment(lib, "comctl32.lib")
